@@ -20,6 +20,9 @@ class ATwinStickProjectile;
  *  Automatically rotates to face the aim direction.
  *  Fires projectiles and spawns AoE attacks.
  */
+
+
+
 UCLASS(abstract)
 class ATwinStickCharacter : public ACharacter
 {
@@ -51,13 +54,17 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Input")
 	UInputAction* DashAction;
 
-	/** Shooting input action */
+	/** Standard attack input action */
 	UPROPERTY(EditAnywhere, Category="Input")
-	UInputAction* ShootAction;
+	UInputAction* StandardAttackAction;
 
-	/** AoE attack input action */
+	/** Special attack input action */
 	UPROPERTY(EditAnywhere, Category="Input")
-	UInputAction* AoEAction;
+	UInputAction* SpecialAttackAction;
+
+	/** Ultimate attack input action */
+	UPROPERTY(EditAnywhere, Category = "Input")
+	UInputAction* UltimateAttackAction;
 
 	/** Trace channel to use for mouse aim */
 	UPROPERTY(EditAnywhere, Category="Input")
@@ -71,17 +78,6 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Projectile")
 	TSubclassOf<ATwinStickProjectile> ProjectileClass;
 
-	/** Distance ahead of the character that the projectile will be spawned at */
-	UPROPERTY(EditAnywhere, Category="Projectile", meta = (ClampMin = 0, ClampMax = 1000, Units = "cm"))
-	float ProjectileOffset = 100.0f;
-
-	/** Type of AoE attack actor to spawn */
-	UPROPERTY(EditAnywhere, Category="AoE")
-	TSubclassOf<ATwinStickAoEAttack> AoEAttackClass;
-
-	/** Number of starting AoE attack items */
-	UPROPERTY(EditAnywhere, Category="AoE")
-	int32 Items = 1;
 
 	/** Knockback impulse to apply to the character when they're damaged */
 	UPROPERTY(EditAnywhere, Category="Damage", meta = (ClampMin = 0, ClampMax = 1000, Units = "cm"))
@@ -158,11 +154,14 @@ protected:
 	/** Performs a dash */
 	void Dash(const FInputActionValue& Value);
 
-	/** Shoots projectiles */
-	void Shoot(const FInputActionValue& Value);
+	/** Standard attack */
+	void StandardAttack(const FInputActionValue& Value);
 
-	/** Performs an AoE Attack */
-	void AoEAttack(const FInputActionValue& Value);
+	/** Performs the special Attack */
+	void SpecialAttack(const FInputActionValue& Value);
+
+	/** Performs an Ultimate Attack */
+	void UltimateAttack(const FInputActionValue& Value);
 
 public:
 
@@ -175,16 +174,20 @@ public:
 	void DoAim(float AxisX, float AxisY);
 
 	/** Handles dash inputs from both input actions and touch interface */
-	UFUNCTION(BlueprintCallable, Category="Input")
+	UFUNCTION(BlueprintImplementableEvent, Category="Input")
 	void DoDash();
 
 	/** Handles shoot inputs from both input actions and touch interface */
-	UFUNCTION(BlueprintCallable, Category="Input")
-	void DoShoot();
+	UFUNCTION(BlueprintImplementableEvent, Category="Input")
+	void DoStandardAttack();
 
-	/** Handles aoe attack inputs from both input actions and touch interface */
-	UFUNCTION(BlueprintCallable, Category="Input")
-	void DoAoEAttack();
+	/** Handles special attack inputs from both input actions and touch interface */
+	UFUNCTION(BlueprintImplementableEvent, Category="Input")
+	void DoSpecialAttack();
+
+	/** Handles ultimate attack inputs from both input actions and touch interface */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Input")
+	void DoUltimateAttack();
 
 public:
 
@@ -203,9 +206,6 @@ public:
 	void AddPickup();
 
 protected:
-
-	/** Updates the items counter on the Game Mode */
-	void UpdateItems();
 
 	/** Resets stick the aim autofire flag after the autofire timer has expired */
 	void ResetAutoFire();

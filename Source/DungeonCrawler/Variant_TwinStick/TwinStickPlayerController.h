@@ -14,6 +14,7 @@ class ATwinStickCharacter;
  *  Manages input mapping contexts
  *  Respawns the pawn if it is destroyed
  */
+
 UCLASS(abstract)
 class ATwinStickPlayerController : public APlayerController
 {

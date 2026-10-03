@@ -50,8 +50,6 @@ void ATwinStickCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	
-	// update the items count
-	UpdateItems();
 }
 
 void ATwinStickCharacter::EndPlay(EEndPlayReason::Type EndPlayReason)
@@ -121,8 +119,10 @@ void ATwinStickCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 		EnhancedInputComponent->BindAction(StickAimAction, ETriggerEvent::Triggered, this, &ATwinStickCharacter::StickAim);
 		EnhancedInputComponent->BindAction(MouseAimAction, ETriggerEvent::Triggered, this, &ATwinStickCharacter::MouseAim);
 		EnhancedInputComponent->BindAction(DashAction, ETriggerEvent::Triggered, this, &ATwinStickCharacter::Dash);
-		EnhancedInputComponent->BindAction(ShootAction, ETriggerEvent::Triggered, this, &ATwinStickCharacter::Shoot);
-		EnhancedInputComponent->BindAction(AoEAction, ETriggerEvent::Triggered, this, &ATwinStickCharacter::AoEAttack);
+
+		EnhancedInputComponent->BindAction(StandardAttackAction, ETriggerEvent::Triggered, this, &ATwinStickCharacter::StandardAttack);
+		EnhancedInputComponent->BindAction(SpecialAttackAction, ETriggerEvent::Triggered, this, &ATwinStickCharacter::SpecialAttack);
+		EnhancedInputComponent->BindAction(UltimateAttackAction, ETriggerEvent::Triggered, this, &ATwinStickCharacter::UltimateAttack);
 
 	}
 
@@ -164,16 +164,22 @@ void ATwinStickCharacter::Dash(const FInputActionValue& Value)
 	DoDash();
 }
 
-void ATwinStickCharacter::Shoot(const FInputActionValue& Value)
+void ATwinStickCharacter::StandardAttack(const FInputActionValue& Value)
 {
 	// route the input
-	DoShoot();
+	DoStandardAttack();
 }
 
-void ATwinStickCharacter::AoEAttack(const FInputActionValue& Value)
+void ATwinStickCharacter::SpecialAttack(const FInputActionValue& Value)
 {
 	// route the input
-	DoAoEAttack();
+	DoSpecialAttack();
+}
+
+void ATwinStickCharacter::UltimateAttack(const FInputActionValue& Value)
+{
+	// route the input
+	DoUltimateAttack();
 }
 
 void ATwinStickCharacter::DoMove(float AxisX, float AxisY)
@@ -214,62 +220,43 @@ void ATwinStickCharacter::DoAim(float AxisX, float AxisY)
 		bAutoFireActive = true;
 
 		// fire a projectile
-		DoShoot();
+		//DoShoot();
 
 		// schedule autofire cooldown reset
 		GetWorld()->GetTimerManager().SetTimer(AutoFireTimer, this, &ATwinStickCharacter::ResetAutoFire, AutoFireDelay, false);
 	}
 }
 
-void ATwinStickCharacter::DoDash()
-{
-	// calculate the launch impulse vector based on the last move input
-	FVector LaunchDir = FVector::ZeroVector;
+//void ATwinStickCharacter::DoDash()
+//{
+//	// calculate the launch impulse vector based on the last move input
+//	FVector LaunchDir = FVector::ZeroVector;
+//
+//	LaunchDir.X = FMath::Clamp(LastMoveInput.X, -1.0f, 1.0f);
+//	LaunchDir.Y = FMath::Clamp(LastMoveInput.Y, -1.0f, 1.0f);
+//
+//	// launch the character in the chosen direction
+//	LaunchCharacter(LaunchDir * DashImpulse, true, true);
+//}
 
-	LaunchDir.X = FMath::Clamp(LastMoveInput.X, -1.0f, 1.0f);
-	LaunchDir.Y = FMath::Clamp(LastMoveInput.Y, -1.0f, 1.0f);
+//void ATwinStickCharacter::DoShoot()
+//{
+//	// get the actor transform
+//	FTransform ProjectileTransform = GetActorTransform();
+//
+//	// apply the projectile spawn offset
+//	FVector ProjectileLocation = ProjectileTransform.GetLocation() + ProjectileTransform.GetRotation().RotateVector(FVector::ForwardVector * ProjectileOffset);
+//	ProjectileTransform.SetLocation(ProjectileLocation);
+//
+//	if (GEngine)
+//	{
+//		GEngine->AddOnScreenDebugMessage(0, 1.0f, FColor::Green, TEXT("Fire"));
+//	}
+//
+//
+//	ATwinStickProjectile* Projectile = GetWorld()->SpawnActor<ATwinStickProjectile>(ProjectileClass, ProjectileTransform);
+//}
 
-	// launch the character in the chosen direction
-	LaunchCharacter(LaunchDir * DashImpulse, true, true);
-}
-
-void ATwinStickCharacter::DoShoot()
-{
-	// get the actor transform
-	FTransform ProjectileTransform = GetActorTransform();
-
-	// apply the projectile spawn offset
-	FVector ProjectileLocation = ProjectileTransform.GetLocation() + ProjectileTransform.GetRotation().RotateVector(FVector::ForwardVector * ProjectileOffset);
-	ProjectileTransform.SetLocation(ProjectileLocation);
-
-	ATwinStickProjectile* Projectile = GetWorld()->SpawnActor<ATwinStickProjectile>(ProjectileClass, ProjectileTransform);
-}
-
-void ATwinStickCharacter::DoAoEAttack()
-{
-	// do we have enough items to do an AoE attack?
-	if (Items > 0)
-	{
-		// get the game time
-		const float GameTime = GetWorld()->GetTimeSeconds();
-
-		// are we off AoE cooldown?
-		if (GameTime - LastAoETime > AoECooldownTime)
-		{
-			// save the new AoE time
-			LastAoETime = GameTime;
-
-			// spawn the AoE
-			ATwinStickAoEAttack* AoE = GetWorld()->SpawnActor<ATwinStickAoEAttack>(AoEAttackClass, GetActorTransform());
-
-			// decrease the number of items
-			--Items;
-
-			// update the items count
-			UpdateItems();
-		}
-	}
-}
 
 void ATwinStickCharacter::HandleDamage(float Damage, const FVector& DamageDirection)
 {
@@ -282,24 +269,6 @@ void ATwinStickCharacter::HandleDamage(float Damage, const FVector& DamageDirect
 
 	// pass control to BP
 	BP_Damaged();
-}
-
-void ATwinStickCharacter::AddPickup()
-{
-	// increase the item count
-	++Items;
-
-	// update the items counter
-	UpdateItems();
-}
-
-void ATwinStickCharacter::UpdateItems()
-{
-	// update the game mode
-	if (ATwinStickGameMode* GM = Cast<ATwinStickGameMode>(GetWorld()->GetAuthGameMode()))
-	{
-		GM->ItemUsed(Items);
-	}
 }
 
 void ATwinStickCharacter::ResetAutoFire()
