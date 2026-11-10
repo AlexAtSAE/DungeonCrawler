@@ -7,10 +7,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EnhancedInputComponent.h"
 #include "InputAction.h"
-#include "TwinStickGameMode.h"
-#include "TwinStickAoEAttack.h"
 #include "Kismet/KismetMathLibrary.h"
-#include "TwinStickProjectile.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
 
@@ -102,9 +99,13 @@ void ATwinStickCharacter::Tick(float DeltaTime)
 		// use quaternion interpolation to blend between our current rotation
 		// and the desired aim rotation using the shortest path
 		const FRotator TargetRot = FRotator(OldRotation.Pitch, AimAngle, OldRotation.Roll);
-
 		SetActorRotation(TargetRot);
 	}
+	/* Timers */ //Maybe use timer in the future
+	StandardAttackCooldownTimer -= DeltaTime;
+	SpecialAttackCooldownTimer -= DeltaTime;
+	UltimateAttackCooldownTimer -= DeltaTime;
+	DashDelayTimer -= DeltaTime;
 }
 
 void ATwinStickCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -161,25 +162,60 @@ void ATwinStickCharacter::MouseAim(const FInputActionValue& Value)
 void ATwinStickCharacter::Dash(const FInputActionValue& Value)
 {
 	// route the input
+	if (DashDelayTimer > 0.0f) return;
+	DashDelayTimer = DashDelay;
 	DoDash();
 }
 
 void ATwinStickCharacter::StandardAttack(const FInputActionValue& Value)
 {
 	// route the input
-	DoStandardAttack();
+	if (bCanAttack && (bOverrideStandardAttackCooldown || StandardAttackCooldownTimer <= 0))
+	{
+		bCanAttack = false;
+		DoStandardAttack();
+	}
+	
+	
+}
+
+void ATwinStickCharacter::FinishStandardAttack(float offset)
+{
+	StandardAttackCooldownTimer = StandardAttackCooldown;
+	bCanAttack = true;
 }
 
 void ATwinStickCharacter::SpecialAttack(const FInputActionValue& Value)
 {
 	// route the input
-	DoSpecialAttack();
+	if (bCanAttack && (bOverrideSpecialAttackCooldown || SpecialAttackCooldownTimer <= 0))
+	{
+		bCanAttack = false;
+		DoSpecialAttack();
+	}
+}
+
+void ATwinStickCharacter::FinishSpecialAttack(float offset)
+{
+	SpecialAttackCooldownTimer = SpecialAttackCooldown + offset;
+	bCanAttack = true;
 }
 
 void ATwinStickCharacter::UltimateAttack(const FInputActionValue& Value)
 {
 	// route the input
-	DoUltimateAttack();
+	if (bCanAttack && (bOverrideUltimateAttackCooldown || UltimateAttackCooldownTimer <= 0))
+	{
+		bCanAttack = false;
+		DoUltimateAttack();
+	}
+
+}
+
+void ATwinStickCharacter::FinishUltimateAttack(float offset)
+{
+	UltimateAttackCooldownTimer = UltimateAttackCooldown;
+	bCanAttack = true;
 }
 
 void ATwinStickCharacter::DoMove(float AxisX, float AxisY)
@@ -192,15 +228,19 @@ void ATwinStickCharacter::DoMove(float AxisX, float AxisY)
 	FRotator FlatRot = GetControlRotation();
 	FlatRot.Pitch = 0.0f;
 
+
 	// apply the forward input
 	AddMovementInput(FlatRot.RotateVector(FVector::ForwardVector), AxisX);
 
 	// apply the right input
 	AddMovementInput(FlatRot.RotateVector(FVector::RightVector), AxisY);
+
+	
 }
 
 void ATwinStickCharacter::DoAim(float AxisX, float AxisY)
 {
+	if (!bCanAttack) return;
 	// calculate the aim angle from the inputs
 	AimAngle = FMath::RadiansToDegrees(FMath::Atan2(AxisY, -AxisX));
 
@@ -227,18 +267,6 @@ void ATwinStickCharacter::DoAim(float AxisX, float AxisY)
 	}
 }
 
-//void ATwinStickCharacter::DoDash()
-//{
-//	// calculate the launch impulse vector based on the last move input
-//	FVector LaunchDir = FVector::ZeroVector;
-//
-//	LaunchDir.X = FMath::Clamp(LastMoveInput.X, -1.0f, 1.0f);
-//	LaunchDir.Y = FMath::Clamp(LastMoveInput.Y, -1.0f, 1.0f);
-//
-//	// launch the character in the chosen direction
-//	LaunchCharacter(LaunchDir * DashImpulse, true, true);
-//}
-
 //void ATwinStickCharacter::DoShoot()
 //{
 //	// get the actor transform
@@ -258,18 +286,6 @@ void ATwinStickCharacter::DoAim(float AxisX, float AxisY)
 //}
 
 
-void ATwinStickCharacter::HandleDamage(float Damage, const FVector& DamageDirection)
-{
-	// calculate the knockback vector
-	FVector LaunchVector = DamageDirection;
-	LaunchVector.Z = 0.0f;
-
-	// apply knockback to the character
-	LaunchCharacter(LaunchVector * KnockbackStrength, true, true);
-
-	// pass control to BP
-	BP_Damaged();
-}
 
 void ATwinStickCharacter::ResetAutoFire()
 {
