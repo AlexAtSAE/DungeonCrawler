@@ -72,20 +72,12 @@ protected:
 
 	/** Impulse to apply to the character when dashing */
 	UPROPERTY(EditAnywhere, Category="Dash", meta = (ClampMin = 0, ClampMax = 10000, Units = "cm/s"))
-	float DashImpulse = 2500.0f;
+	float DashSpeed = 2500.0f;
 
-	/** Type of projectile to spawn when shooting */
-	UPROPERTY(EditAnywhere, Category="Projectile")
-	TSubclassOf<ATwinStickProjectile> ProjectileClass;
+	UPROPERTY(EditAnywhere, Category = "DashDelay", meta = (ClampMin = 0, ClampMax = 10000, Units = "s"))
+	float DashDelay = 1.0f;
 
-
-	/** Knockback impulse to apply to the character when they're damaged */
-	UPROPERTY(EditAnywhere, Category="Damage", meta = (ClampMin = 0, ClampMax = 1000, Units = "cm"))
-	float KnockbackStrength = 2500.0f;
-
-	/** Time to disallow AoE attacks after one is performed */
-	UPROPERTY(EditAnywhere, Category="AoE", meta = (ClampMin = 0, ClampMax = 10, Units = "s"))
-	float AoECooldownTime = 1.0f;
+	float DashDelayTimer = 0.0f;
 
 	/** Speed to blend between our current rotation and the target aim rotation when stick aiming */
 	UPROPERTY(EditAnywhere, Category="Aim", meta = (ClampMin = 0, ClampMax = 100, Units = "s"))
@@ -101,7 +93,7 @@ protected:
 	TObjectPtr<APlayerController> PlayerController;
 
 	/** If true, the player is using mouse aim */
-	bool bUsingMouse = false;
+	bool bUsingMouse = true;
 
 	/** Last held move input */
 	FVector2D LastMoveInput;
@@ -116,6 +108,37 @@ protected:
 	/** Timer to handle stick autofire */
 	FTimerHandle AutoFireTimer;
 
+
+	/* -------------
+	To handle attacks,
+	----------------*/
+
+	/* Allow attack cooldown overrides */
+	UPROPERTY(EditAnywhere, Category = "Attack")
+	bool bOverrideStandardAttackCooldown = false;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Attack")
+	float StandardAttackCooldown = 0.0f;
+	float StandardAttackCooldownTimer = 0.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Attack")
+	bool bOverrideSpecialAttackCooldown = false;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Attack")
+	float SpecialAttackCooldown = 0.0f;
+	float SpecialAttackCooldownTimer = 0.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Attack")
+	bool bOverrideUltimateAttackCooldown = false;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Attack")
+	float UltimateAttackCooldown = 0.0f;
+	float UltimateAttackCooldownTimer = 0.0f;
+
+	/* If true, player can perform another action */
+	bool bCanAttack = true;
+
+	
 public:
 	
 	/** Constructor */
@@ -157,11 +180,17 @@ protected:
 	/** Standard attack */
 	void StandardAttack(const FInputActionValue& Value);
 
+	
+
 	/** Performs the special Attack */
 	void SpecialAttack(const FInputActionValue& Value);
 
+	
+
 	/** Performs an Ultimate Attack */
 	void UltimateAttack(const FInputActionValue& Value);
+
+	
 
 public:
 
@@ -189,16 +218,26 @@ public:
 	UFUNCTION(BlueprintImplementableEvent, Category = "Input")
 	void DoUltimateAttack();
 
+
+
 public:
 
-	/** Applies collision impact to the player */
-	void HandleDamage(float Damage, const FVector& DamageDirection);
 
 protected:
 
-	/** Allows Blueprint code to react to damage */
-	UFUNCTION(BlueprintImplementableEvent, Category="Damage", meta = (DisplayName = "Damaged"))
-	void BP_Damaged();
+
+	/** End standard attack and start cooldown 
+	* @param Offset will add to the cooldown timer when called
+ 	*/
+	UFUNCTION(BlueprintCallable, Category = "Attack")
+	void FinishStandardAttack(float offset);
+	/* End Special attack and start cooldown */
+	UFUNCTION(BlueprintCallable, Category = "Attack")
+	void FinishSpecialAttack(float offset);
+	/* End Ultimate attack and start cooldown */
+	UFUNCTION(BlueprintCallable, Category = "Attack")
+	void FinishUltimateAttack(float offset);
+
 
 public:
 
