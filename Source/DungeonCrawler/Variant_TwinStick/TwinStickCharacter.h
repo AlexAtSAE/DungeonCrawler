@@ -117,21 +117,21 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Attack")
 	bool bOverrideStandardAttackCooldown = false;
 
-	UPROPERTY(BlueprintReadWrite, Category = "Attack")
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Attack")
 	float StandardAttackCooldown = 0.0f;
 	float StandardAttackCooldownTimer = 0.0f;
 
 	UPROPERTY(EditAnywhere, Category = "Attack")
 	bool bOverrideSpecialAttackCooldown = false;
 
-	UPROPERTY(BlueprintReadWrite, Category = "Attack")
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Attack")
 	float SpecialAttackCooldown = 0.0f;
 	float SpecialAttackCooldownTimer = 0.0f;
 
 	UPROPERTY(EditAnywhere, Category = "Attack")
 	bool bOverrideUltimateAttackCooldown = false;
 
-	UPROPERTY(BlueprintReadWrite, Category = "Attack")
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Attack")
 	float UltimateAttackCooldown = 0.0f;
 	float UltimateAttackCooldownTimer = 0.0f;
 
