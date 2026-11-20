@@ -173,13 +173,17 @@ void ATwinStickCharacter::StandardAttack(const FInputActionValue& Value)
 	if (bCanAttack && (bOverrideStandardAttackCooldown || StandardAttackCooldownTimer <= 0))
 	{
 		bCanAttack = false;
-		DoStandardAttack();
+		ROS_DoStandardAttack();
 	}
 	
 	
 }
 
 void ATwinStickCharacter::FinishStandardAttack(float offset)
+{
+	ROC_FinishStandardAttack(offset);
+}
+void ATwinStickCharacter::ROC_FinishStandardAttack_Implementation(float offset)
 {
 	StandardAttackCooldownTimer = StandardAttackCooldown;
 	bCanAttack = true;
@@ -191,11 +195,16 @@ void ATwinStickCharacter::SpecialAttack(const FInputActionValue& Value)
 	if (bCanAttack && (bOverrideSpecialAttackCooldown || SpecialAttackCooldownTimer <= 0))
 	{
 		bCanAttack = false;
-		DoSpecialAttack();
+		ROS_DoSpecialAttack();
 	}
 }
 
 void ATwinStickCharacter::FinishSpecialAttack(float offset)
+{
+	ROC_FinishSpecialAttack(offset);
+}
+
+void ATwinStickCharacter::ROC_FinishSpecialAttack_Implementation(float offset)
 {
 	SpecialAttackCooldownTimer = SpecialAttackCooldown + offset;
 	bCanAttack = true;
@@ -207,12 +216,18 @@ void ATwinStickCharacter::UltimateAttack(const FInputActionValue& Value)
 	if (bCanAttack && (bOverrideUltimateAttackCooldown || UltimateAttackCooldownTimer <= 0))
 	{
 		bCanAttack = false;
-		DoUltimateAttack();
+		ROS_DoUltimateAttack();
 	}
 
 }
 
 void ATwinStickCharacter::FinishUltimateAttack(float offset)
+{
+	ROC_FinishUltimateAttack(offset);
+	
+}
+
+void ATwinStickCharacter::ROC_FinishUltimateAttack_Implementation(float offset)
 {
 	UltimateAttackCooldownTimer = UltimateAttackCooldown;
 	bCanAttack = true;
@@ -292,4 +307,22 @@ void ATwinStickCharacter::ResetAutoFire()
 	// reset the autofire flag
 	bAutoFireActive = false;
 }
+
+
+
+void ATwinStickCharacter::ROS_DoStandardAttack_Implementation()
+{
+	DoStandardAttack();
+}
+
+void ATwinStickCharacter::ROS_DoSpecialAttack_Implementation()
+{
+	DoSpecialAttack();
+}
+
+void ATwinStickCharacter::ROS_DoUltimateAttack_Implementation()
+{
+	DoUltimateAttack();
+}
+
 

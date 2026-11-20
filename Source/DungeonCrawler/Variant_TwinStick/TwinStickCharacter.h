@@ -210,13 +210,22 @@ public:
 	UFUNCTION(BlueprintImplementableEvent, Category="Input")
 	void DoStandardAttack();
 
+	UFUNCTION(Server, Reliable)
+	void ROS_DoStandardAttack();
+
 	/** Handles special attack inputs from both input actions and touch interface */
-	UFUNCTION(BlueprintImplementableEvent, Category="Input")
+	UFUNCTION(BlueprintImplementableEvent,Category="Input")
 	void DoSpecialAttack();
+
+	UFUNCTION(Server, Reliable)
+	void ROS_DoSpecialAttack();
 
 	/** Handles ultimate attack inputs from both input actions and touch interface */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Input")
 	void DoUltimateAttack();
+
+	UFUNCTION(Server, Reliable)
+	void ROS_DoUltimateAttack();
 
 
 
@@ -231,13 +240,22 @@ protected:
  	*/
 	UFUNCTION(BlueprintCallable, Category = "Attack")
 	void FinishStandardAttack(float offset);
+
+	UFUNCTION(Client, Reliable)
+	void ROC_FinishStandardAttack(float offset);
+
 	/* End Special attack and start cooldown */
 	UFUNCTION(BlueprintCallable, Category = "Attack")
 	void FinishSpecialAttack(float offset);
+	UFUNCTION(Client, Reliable)
+	void ROC_FinishSpecialAttack(float offset);
+
 	/* End Ultimate attack and start cooldown */
 	UFUNCTION(BlueprintCallable, Category = "Attack")
 	void FinishUltimateAttack(float offset);
-
+	UFUNCTION(Client, Reliable)
+	void ROC_FinishUltimateAttack(float offset);
+	
 
 public:
 
