@@ -73,34 +73,39 @@ void ATwinStickCharacter::Tick(float DeltaTime)
 	const FRotator OldRotation = GetActorRotation();
 
 	// are we aiming with the mouse?
-	if (bUsingMouse)
-	{
-		if (PlayerController)
+		if (bUsingMouse)
 		{
-			// get the cursor world location
-			FHitResult OutHit; 
-			PlayerController->GetHitResultUnderCursorByChannel(MouseAimTraceChannel, true, OutHit);
+			if (PlayerController)
+			{
+				// get the cursor world location
+				FHitResult OutHit;
+				PlayerController->GetHitResultUnderCursorByChannel(MouseAimTraceChannel, true, OutHit);
 
-			// find the aim rotation 
-			const FRotator AimRot = UKismetMathLibrary::FindLookAtRotation(GetActorLocation(), OutHit.Location);
+				// find the aim rotation 
+				const FRotator AimRot = UKismetMathLibrary::FindLookAtRotation(GetActorLocation(), OutHit.Location);
 
-			// save the aim angle
-			AimAngle = AimRot.Yaw;
+				// save the aim angle
+				AimAngle = AimRot.Yaw;
 
-			
 
-			// update the yaw, reuse the pitch and roll
-			SetActorRotation(FRotator(OldRotation.Pitch, AimAngle, OldRotation.Roll));
+
+				// update the yaw, reuse the pitch and roll
+				GetController()->SetControlRotation(FRotator(OldRotation.Pitch, AimAngle, OldRotation.Roll));
+				//SetActorRotation(FRotator(OldRotation.Pitch, AimAngle, OldRotation.Roll));
+				//Server_SendRotation(FRotator(OldRotation.Pitch, AimAngle, OldRotation.Roll));
+			}
 
 		}
+		else {
 
-	} else {
-
-		// use quaternion interpolation to blend between our current rotation
-		// and the desired aim rotation using the shortest path
-		const FRotator TargetRot = FRotator(OldRotation.Pitch, AimAngle, OldRotation.Roll);
-		SetActorRotation(TargetRot);
-	}
+			// use quaternion interpolation to blend between our current rotation
+			// and the desired aim rotation using the shortest path
+			const FRotator TargetRot = FRotator(OldRotation.Pitch, AimAngle, OldRotation.Roll);
+			//SetActorRotation(TargetRot);
+			GetController()->SetControlRotation(TargetRot);
+			//Server_SendRotation(TargetRot);
+		}
+	
 	/* Timers */ //Maybe use timer in the future
 	StandardAttackCooldownTimer -= DeltaTime;
 	SpecialAttackCooldownTimer -= DeltaTime;
@@ -224,7 +229,6 @@ void ATwinStickCharacter::UltimateAttack(const FInputActionValue& Value)
 void ATwinStickCharacter::FinishUltimateAttack(float offset)
 {
 	ROC_FinishUltimateAttack(offset);
-	
 }
 
 void ATwinStickCharacter::ROC_FinishUltimateAttack_Implementation(float offset)
@@ -240,7 +244,7 @@ void ATwinStickCharacter::DoMove(float AxisX, float AxisY)
 	LastMoveInput.Y = AxisY;
 
 	// calculate the forward component of the input
-	FRotator FlatRot = GetControlRotation();
+	FRotator FlatRot = FRotator();//GetControlRotation();
 	FlatRot.Pitch = 0.0f;
 
 
@@ -255,7 +259,6 @@ void ATwinStickCharacter::DoMove(float AxisX, float AxisY)
 
 void ATwinStickCharacter::DoAim(float AxisX, float AxisY)
 {
-	if (!bCanAttack) return;
 	// calculate the aim angle from the inputs
 	AimAngle = FMath::RadiansToDegrees(FMath::Atan2(AxisY, -AxisX));
 
@@ -306,6 +309,11 @@ void ATwinStickCharacter::ResetAutoFire()
 {
 	// reset the autofire flag
 	bAutoFireActive = false;
+}
+
+void ATwinStickCharacter::Server_SendRotation_Implementation(FRotator rotation)
+{
+	SetActorRotation(rotation);
 }
 
 
