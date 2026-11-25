@@ -266,4 +266,7 @@ protected:
 
 	/** Resets stick the aim autofire flag after the autofire timer has expired */
 	void ResetAutoFire();
+
+	UFUNCTION(Server, Reliable)
+	void Server_SendRotation(FRotator rotation);
 };
