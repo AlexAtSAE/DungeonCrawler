@@ -259,8 +259,12 @@ protected:
 
 public:
 
-	/** Gives the player a pickup item */
-	void AddPickup();
+	/* Gets the timer cooldowns of the attacks */
+	UFUNCTION(BlueprintCallable, BlueprintPure)
+	float GetStandardAttackCooldown();
+
+	UFUNCTION(BlueprintCallable, BlueprintPure)
+	float GetSpecialAttackCooldown();
 
 protected:
 

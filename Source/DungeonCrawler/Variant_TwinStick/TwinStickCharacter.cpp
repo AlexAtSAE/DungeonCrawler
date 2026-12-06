@@ -305,6 +305,16 @@ void ATwinStickCharacter::DoAim(float AxisX, float AxisY)
 
 
 
+float ATwinStickCharacter::GetStandardAttackCooldown()
+{
+	return StandardAttackCooldownTimer;
+}
+
+float ATwinStickCharacter::GetSpecialAttackCooldown()
+{
+	return SpecialAttackCooldownTimer;
+}
+
 void ATwinStickCharacter::ResetAutoFire()
 {
 	// reset the autofire flag
